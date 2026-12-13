@@ -351,7 +351,7 @@
    :constraints &#91;{:type :must-follow :if :process :then :audit}
                  {:type :never-together :cells &#91;:review :auto&#93;}
                  {:type :always-reachable :cell :audit}&#93;}&#41;
-</code></pre><p>Violations throw at compile time with the specific path that breaks the constraint.</p><table><thead><tr><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>:must-follow</code></td><td>If <code>:if</code> cell runs, <code>:then</code> must appear later on same path</td></tr><tr><td><code>:must-precede</code></td><td><code>:cell</code> must appear before <code>:before</code></td></tr><tr><td><code>:never-together</code></td><td>Listed cells never on same path</td></tr><tr><td><code>:always-reachable</code></td><td>Cell on every path reaching <code>:end</code></td></tr></tbody></table><h2></h2><h2 id="share&#95;workflow&#95;logic&#95;with&#95;fragments">Share Workflow Logic with Fragments</h2><p><strong>Problem:</strong> Multiple workflows share the same sub-graph (e.g., authentication).</p><pre><code class="clojure">;; fragments/auth.edn
+</code></pre><p>Violations throw at compile time with the specific path or cycle that breaks the constraint. Exploration defaults to 10,000 states and fails explicitly on truncation; pass <code>:constraint-max-states</code> in compilation options to raise the limit.</p><table><thead><tr><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>:must-follow</code></td><td>If <code>:if</code> runs, <code>:then</code> must follow, including rejection of then-free cycles</td></tr><tr><td><code>:must-precede</code></td><td><code>:cell</code> must appear before <code>:before</code></td></tr><tr><td><code>:never-together</code></td><td>Listed cells never on same path</td></tr><tr><td><code>:always-reachable</code></td><td>Cell on every path reaching <code>:end</code></td></tr></tbody></table><h2></h2><h2 id="share&#95;workflow&#95;logic&#95;with&#95;fragments">Share Workflow Logic with Fragments</h2><p><strong>Problem:</strong> Multiple workflows share the same sub-graph (e.g., authentication).</p><pre><code class="clojure">;; fragments/auth.edn
 {:cells {:parse    {:id :auth/parse-request :schema :inherit}
          :validate {:id :auth/validate-session :schema :inherit}}
  :edges {:parse {:ok :validate}
@@ -381,7 +381,7 @@
 ;; =&gt; {:start  {:available-before #{:x}, :adds #{:result}, :available-after #{:x :result}}
 ;;     :step2  {:available-before #{:x :result}, :adds #{:total}, ...}}
 
-;; Enumerate all possible paths
+;; Enumerate simple terminal paths; metadata contains cycles and truncation
 &#40;dev/enumerate-paths workflow-def&#41;
 ;; =&gt; &#91;&#91;:start :process :end&#93; &#91;:start :error-handler :end&#93; ...&#93;
 

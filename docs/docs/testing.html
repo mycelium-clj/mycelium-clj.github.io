@@ -59,7 +59,7 @@
       <h1>Testing</h1>
       
       <h2>Contents</h2>
-      <ol class="contents"><li><a href="#testing_mycelium_applications">Testing Mycelium Applications</a></li><li><a href="#testing_cells_in_isolation">Testing Cells in Isolation</a></li><li><a href="#testing_multiple_transitions">Testing Multiple Transitions</a></li><li><a href="#testing_workflow_execution">Testing Workflow Execution</a></li><li><a href="#testing_input_schema_validation">Testing Input Schema Validation</a></li><li><a href="#testing_fragments">Testing Fragments</a></li><li><a href="#test_fixture_pattern_for_example_apps">Test Fixture Pattern for Example Apps</a></li><li><a href="#asserting_on_traces">Asserting on Traces</a></li><li><a href="#enumerating_all_paths">Enumerating All Paths</a></li><li><a href="#checking_implementation_status">Checking Implementation Status</a></li><li><a href="#visualizing_workflows">Visualizing Workflows</a></li></ol>
+      <ol class="contents"><li><a href="#testing_mycelium_applications">Testing Mycelium Applications</a></li><li><a href="#testing_cells_in_isolation">Testing Cells in Isolation</a></li><li><a href="#testing_multiple_transitions">Testing Multiple Transitions</a></li><li><a href="#testing_workflow_execution">Testing Workflow Execution</a></li><li><a href="#testing_input_schema_validation">Testing Input Schema Validation</a></li><li><a href="#testing_fragments">Testing Fragments</a></li><li><a href="#test_fixture_pattern_for_example_apps">Test Fixture Pattern for Example Apps</a></li><li><a href="#asserting_on_traces">Asserting on Traces</a></li><li><a href="#enumerating_terminal_paths">Enumerating Terminal Paths</a></li><li><a href="#checking_implementation_status">Checking Implementation Status</a></li><li><a href="#visualizing_workflows">Visualizing Workflows</a></li></ol>
       
       <div id="content">
         <h1 id="testing&#95;mycelium&#95;applications">Testing Mycelium Applications</h1><h2 id="testing&#95;cells&#95;in&#95;isolation">Testing Cells in Isolation</h2><p>Cells are designed to be tested independently. Use <code>dev/test-cell</code>:</p><pre><code class="clojure">&#40;require '&#91;mycelium.dev :as dev&#93;&#41;
@@ -135,7 +135,7 @@
   &#40;is &#40;= &#91;:success :authorized :done&#93; &#40;mapv :transition trace&#41;&#41;&#41;
   ;; Data at specific step
   &#40;is &#40;= &quot;alice&quot; &#40;get-in &#40;second trace&#41; &#91;:data :user-id&#93;&#41;&#41;&#41;&#41;
-</code></pre><h2 id="enumerating&#95;all&#95;paths">Enumerating All Paths</h2><p>Get all possible execution paths through a workflow:</p><pre><code class="clojure">&#40;dev/enumerate-paths manifest&#41;
+</code></pre><h2 id="enumerating&#95;terminal&#95;paths">Enumerating Terminal Paths</h2><p>Get simple execution paths that reach terminal states. Cycle witnesses and a <code>:truncated</code> flag are available in the result metadata; exploration defaults to 10,000 states and accepts <code>{:max-states n}</code>:</p><pre><code class="clojure">&#40;dev/enumerate-paths manifest {:max-states 20000}&#41;
 ;; =&gt; &#91;&#91;{:cell :start, :transition :success, :target :validate}
 ;;      {:cell :validate, :transition :authorized, :target :end}&#93;
 ;;     &#91;{:cell :start, :transition :failure, :target :error}&#93;

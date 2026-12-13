@@ -241,8 +241,9 @@
 
 ;; Apply inferred schemas to cell registry
 &#40;dev/apply-inferred-schemas! inferred workflow-def&#41;
-</code></pre><h3 id="use&#95;dev&#95;tools">Use Dev Tools</h3><pre><code class="clojure">;; Enumerate all possible paths
+</code></pre><h3 id="use&#95;dev&#95;tools">Use Dev Tools</h3><pre><code class="clojure">;; Enumerate simple terminal paths; cycle witnesses and truncation are in metadata
 &#40;dev/enumerate-paths workflow-def&#41;
+&#40;dev/enumerate-paths workflow-def {:max-states 20000}&#41;
 
 ;; See accumulated schema at each cell
 &#40;dev/infer-workflow-schema workflow-def&#41;
@@ -280,7 +281,7 @@
 </code></pre><p><strong>When to use transforms vs. cells:</strong> Transforms are for mechanical reshaping (key renaming, structural mapping). If the reshaping involves domain logic or needs its own tests, make it a cell.</p><h3 id="add&#95;constraints">Add Constraints</h3><p>Declare structural invariants once the graph is stable:</p><pre><code class="clojure">:constraints &#91;{:type :must-follow :if :eligibility :then :audit-log}
               {:type :never-together :cells &#91;:auto-approve :auto-reject&#93;}
               {:type :always-reachable :cell :audit-log}&#93;
-</code></pre><h2></h2><h2 id="summary">Summary</h2><p>The development process follows a consistent pattern:</p><ol><li><strong>Decompose</strong> — Break the problem into single-responsibility steps</li><li><strong>Graph</strong> — Connect the steps with edges, branches, and joins</li><li><strong>Model</strong> — Define the data keys each step reads and produces</li><li><strong>Implement</strong> — Write each cell as a pure function with schema contracts</li><li><strong>Unit test</strong> — Test each cell in isolation with <code>dev/test-cell</code></li><li><strong>Integrate</strong> — Test the full workflow path by path</li><li><strong>Refine</strong> — Extract subworkflows, add resilience, add constraints</li></ol><p>The manifest is the architecture. Write it first. Once it compiles, each cell can be implemented and tested independently. When all cells pass, the workflow works — the framework guarantees that data flows correctly through the graph.</p>
+</code></pre><p><code>:must-follow</code> also rejects cycles where <code>:if</code> can run without eventually reaching <code>:then</code>; a cycle containing both cells satisfies the check. The other constraint types retain finite-path safety semantics. Constraint exploration defaults to 10,000 states and fails on truncation rather than validating a partial graph; pass <code>:constraint-max-states</code> in compilation options to adjust the limit.<h2></h2></p><h2 id="summary">Summary</h2><p>The development process follows a consistent pattern:</p><ol><li><strong>Decompose</strong> — Break the problem into single-responsibility steps</li><li><strong>Graph</strong> — Connect the steps with edges, branches, and joins</li><li><strong>Model</strong> — Define the data keys each step reads and produces</li><li><strong>Implement</strong> — Write each cell as a pure function with schema contracts</li><li><strong>Unit test</strong> — Test each cell in isolation with <code>dev/test-cell</code></li><li><strong>Integrate</strong> — Test the full workflow path by path</li><li><strong>Refine</strong> — Extract subworkflows, add resilience, add constraints</li></ol><p>The manifest is the architecture. Write it first. Once it compiles, each cell can be implemented and tested independently. When all cells pass, the workflow works — the framework guarantees that data flows correctly through the graph.</p>
       </div>
     </div>
   </div>

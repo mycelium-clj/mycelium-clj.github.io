@@ -368,13 +368,13 @@
 ;; =&gt; {:start   {:available-before #{:x}, :adds #{:result}, :available-after #{:x :result}}
 ;;     :process {:available-before #{:x :result}, :adds #{:total}, ...}}
 
-;; All possible paths through the graph
+;; Simple terminal paths; metadata contains cycle witnesses and truncation
 &#40;dev/enumerate-paths workflow-def&#41;
 ;; =&gt; &#91;&#91;:start :process :end&#93; &#91;:start :error-handler :end&#93;&#93;
 </code></pre><h3 id="compile-time&#95;constraints">Compile-Time Constraints</h3><p>Enforce structural invariants across all execution paths:</p><pre><code class="clojure">{:constraints &#91;{:type :must-follow      :if :process   :then :audit}
                {:type :never-together   :cells &#91;:review :auto&#93;}
                {:type :always-reachable :cell :audit}&#93;}
-</code></pre><p>Violations throw at compile time with the specific path that breaks the constraint.</p>
+</code></pre><p>Violations throw at compile time with the specific path or cycle that breaks the constraint.</p>
       </div>
     </div>
   </div>
