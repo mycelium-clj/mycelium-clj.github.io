@@ -248,6 +248,9 @@
 ;; See accumulated schema at each cell
 &#40;dev/infer-workflow-schema workflow-def&#41;
 
+;; Inspect required/guaranteed keys and path-specific findings without throwing
+&#40;mycelium.workflow/schema-chain-report workflow-def&#41;
+
 ;; Check for unreachable cells or cycles
 &#40;dev/analyze-workflow workflow-def&#41;
 

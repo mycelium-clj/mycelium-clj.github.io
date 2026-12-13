@@ -59,7 +59,7 @@
       <h1>Creating Cells</h1>
       
       <h2>Contents</h2>
-      <ol class="contents"><li><a href="#creating_cells">Creating Cells</a></li><li><a href="#cell_registration">Cell Registration</a><ol><li><a href="#defcell_(recommended)">defcell (recommended)</a></li><li><a href="#defmethod_(low-level)">defmethod (low-level)</a></li></ol></li><li><a href="#cell_spec_fields">Cell Spec Fields</a></li><li><a href="#handler_signature">Handler Signature</a></li><li><a href="#output_schema_formats">Output Schema Formats</a></li><li><a href="#rules">Rules</a></li><li><a href="#testing_cells_in_isolation">Testing Cells in Isolation</a></li><li><a href="#common_patterns">Common Patterns</a><ol><li><a href="#resource-dependent_cell">Resource-dependent cell</a></li><li><a href="#async_cell_(external_api_call)">Async cell (external API call)</a></li><li><a href="#scaffolding_cells_from_a_workflow">Scaffolding cells from a workflow</a></li></ol></li></ol>
+      <ol class="contents"><li><a href="#creating_cells">Creating Cells</a></li><li><a href="#cell_registration">Cell Registration</a><ol><li><a href="#defcell_(recommended)">defcell (recommended)</a></li><li><a href="#defmethod_(low-level)">defmethod (low-level)</a></li></ol></li><li><a href="#cell_spec_fields">Cell Spec Fields</a></li><li><a href="#declaring_effects">Declaring Effects</a></li><li><a href="#handler_signature">Handler Signature</a></li><li><a href="#output_schema_formats">Output Schema Formats</a></li><li><a href="#rules">Rules</a></li><li><a href="#testing_cells_in_isolation">Testing Cells in Isolation</a></li><li><a href="#common_patterns">Common Patterns</a><ol><li><a href="#resource-dependent_cell">Resource-dependent cell</a></li><li><a href="#async_cell_(external_api_call)">Async cell (external API call)</a></li><li><a href="#scaffolding_cells_from_a_workflow">Scaffolding cells from a workflow</a></li></ol></li><li><a href="#transactional_registry_changes">Transactional registry changes</a></li></ol>
       
       <div id="content">
         <h1 id="creating&#95;cells">Creating Cells</h1><p>Cells are the atomic units of Mycelium. Each cell is a pure function with explicit schema contracts.</p><h2 id="cell&#95;registration">Cell Registration</h2><h3 id="defcell&#95;(recommended)">defcell (recommended)</h3><p>Register cells via <code>cell/defcell</code>. The cell ID is specified once — no duplication:</p><pre><code class="clojure">&#40;ns my-app.cells.auth
@@ -93,7 +93,21 @@
                         :failure &#91;:map &#91;:error-type :keyword&#93;
                                        &#91;:error-message :string&#93;&#93;}&#93;}
    :requires &#91;&#93;}&#41;
-</code></pre><h2 id="cell&#95;spec&#95;fields">Cell Spec Fields</h2><table><thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead><tbody><tr><td><code>:id</code></td><td>yes</td><td>Keyword identifier, conventionally <code>namespace/name</code> (e.g. <code>:auth/parse-request</code>)</td></tr><tr><td><code>:doc</code></td><td>yes</td><td>Non-empty string describing the cell's purpose and semantics — helps LLMs understand how the cell should be used</td></tr><tr><td><code>:handler</code></td><td>yes</td><td><code>&#40;fn &#91;resources data&#93; -&gt; data&#41;</code> for sync, or <code>&#40;fn &#91;resources data callback error-callback&#93;&#41;</code> for async</td></tr><tr><td><code>:schema</code></td><td>yes</td><td>Map with <code>:input</code> (Malli schema) and <code>:output</code> (single schema or <code>&#91;:per-transition {...}&#93;</code> map)</td></tr><tr><td><code>:requires</code></td><td>no</td><td>Vector of resource keys the handler needs (e.g. <code>&#91;:db&#93;</code>)</td></tr><tr><td><code>:async?</code></td><td>no</td><td>Set to <code>true</code> for async handlers</td></tr></tbody></table><h2 id="handler&#95;signature">Handler Signature</h2><p><strong>Sync</strong> (default):<pre><code class="clojure">&#40;fn &#91;resources data&#93; -&gt; data&#41;
+</code></pre><h2 id="cell&#95;spec&#95;fields">Cell Spec Fields</h2><table><thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead><tbody><tr><td><code>:id</code></td><td>yes</td><td>Keyword identifier, conventionally <code>namespace/name</code> (e.g. <code>:auth/parse-request</code>)</td></tr><tr><td><code>:doc</code></td><td>yes</td><td>Non-empty string describing the cell's purpose and semantics — helps LLMs understand how the cell should be used</td></tr><tr><td><code>:handler</code></td><td>yes</td><td><code>&#40;fn &#91;resources data&#93; -&gt; data&#41;</code> for sync, or <code>&#40;fn &#91;resources data callback error-callback&#93;&#41;</code> for async</td></tr><tr><td><code>:schema</code></td><td>yes</td><td>Map with <code>:input</code> (Malli schema) and <code>:output</code> (single schema or <code>&#91;:per-transition {...}&#93;</code> map)</td></tr><tr><td><code>:requires</code></td><td>no</td><td>Vector of resource keys the handler needs (e.g. <code>&#91;:db&#93;</code>)</td></tr><tr><td><code>:async?</code></td><td>no</td><td>Set to <code>true</code> for async handlers</td></tr><tr><td><code>:pure</code></td><td>no</td><td><code>true</code> declares a data-only transform; mutually exclusive with <code>:effects</code></td></tr><tr><td><code>:effects</code></td><td>no</td><td>Non-empty collection of keywords naming effects, e.g. <code>&#91;:net :db&#93;</code></td></tr></tbody></table><h2 id="declaring&#95;effects">Declaring Effects</h2><p>Cells may declare <code>:pure true</code> for data-only transforms or <code>:effects &#91;:net :db&#93;</code> for side effects. The two are mutually exclusive, and effect names are arbitrary keywords. Undeclared cells remain valid, but are never treated as pure and are listed under <code>:mycelium/compile-warnings</code> in the <code>myc/pre-compile</code> result with type <code>:undeclared-effects</code>.</p><pre><code class="clojure">&#40;cell/defcell :order/total
+  {:doc    &quot;Sums line items&quot;
+   :input  &#91;:map &#91;:items &#91;:vector map?&#93;&#93;&#93;
+   :output &#91;:map &#91;:total number?&#93;&#93;
+   :pure   true}
+  &#40;fn &#91;&#95; {:keys &#91;items&#93;}&#93; {:total &#40;reduce + &#40;map :price items&#41;&#41;}&#41;&#41;
+
+&#40;cell/defcell :order/save
+  {:doc      &quot;Persists the order&quot;
+   :input    &#91;:map &#91;:total number?&#93;&#93;
+   :output   &#91;:map &#91;:order-id uuid?&#93;&#93;
+   :requires &#91;:db&#93;
+   :effects  &#91;:db&#93;}
+  &#40;fn &#91;{:keys &#91;db&#93;} data&#93; {:order-id &#40;save-order! db data&#41;}&#41;&#41;
+</code></pre><p>Composed workflows are pure only when every child is pure; effectful children contribute the union of their effects, and an undeclared child keeps the wrapper undeclared. Cell briefs include an <code>Effects:</code> line, and <code>dev/workflow-&gt;dot</code> fills effectful cells and dashes undeclared ones.</p><h2 id="handler&#95;signature">Handler Signature</h2><p><strong>Sync</strong> (default):<pre><code class="clojure">&#40;fn &#91;resources data&#93; -&gt; data&#41;
 </code></pre></p><ul><li><code>resources</code>: map of injected dependencies (db, http-client, etc.)</li><li><code>data</code>: accumulating data map — all keys from prior cells are present</li><li>Returns: the data map with new keys assoc'd</li></ul><p><strong>Async</strong> (<code>:async? true</code>):<pre><code class="clojure">&#40;fn &#91;resources data callback error-callback&#93;&#41;
 </code></pre></p><ul><li><code>callback</code>: call with <code>&#40;callback updated-data&#41;</code> on success</li><li><code>error-callback</code>: call with <code>&#40;error-callback exception&#41;</code> on failure</li></ul><h2 id="output&#95;schema&#95;formats">Output Schema Formats</h2><p><strong>Single schema</strong> — all transitions must satisfy it:<pre><code class="clojure">:output &#91;:map &#91;:result :int&#93;&#93;
 </code></pre></p><p><strong>Per-transition schemas</strong> — each dispatch transition has its own contract. Wrap the map in <code>&#91;:per-transition ...&#93;</code>:<pre><code class="clojure">:output &#91;:per-transition
@@ -143,7 +157,16 @@
 
 &#40;println &#40;dev/generate-stubs workflow-def&#41;&#41;
 ;; Prints defcell forms with schemas and TODO handlers — fill in the logic
-</code></pre>
+</code></pre><h2 id="transactional&#95;registry&#95;changes">Transactional registry changes</h2><p>Use <code>cell/trial</code> when loading or evaluating cells only to inspect them. It undoes registrations and metadata overrides on both normal return and throw:</p><pre><code class="clojure">&#40;require '&#91;mycelium.cell :as cell&#93;&#41;
+
+&#40;cell/trial
+  &#40;fn &#91;&#93;
+    &#40;cell/register-spec! :candidate/step candidate-spec&#41;
+    &#40;myc/pre-compile candidate-workflow&#41;&#41;&#41;
+</code></pre><p>For explicit control, <code>recorder</code> + <code>recording</code> captures the IDs an operation changes and <code>undo!</code> restores only those IDs. Nested recordings are supported. <code>registry-snapshot</code> and <code>registry-restore!</code> are available for whole-registry recovery without a clear-then-repopulate window.</p><p>Bind <code>&#42;overlay&#42;</code> to an atom of <code>{cell-id spec}</code> for a private dry-run registry. Reads check the overlay first, and registrations, metadata updates, removals, and composed-cell registrations stay inside it:</p><pre><code class="clojure">&#40;binding &#91;cell/&#42;overlay&#42; &#40;atom {}&#41;&#93;
+  &#40;cell/register-spec! :candidate/step candidate-spec&#41;
+  &#40;myc/pre-compile candidate-workflow&#41;&#41;
+</code></pre><p>Recording and overlays are dynamic-scope mechanisms. They cover synchronous work and execution contexts that convey Clojure dynamic bindings; do not rely on them to isolate arbitrary callbacks already running on external threads.</p>
       </div>
     </div>
   </div>

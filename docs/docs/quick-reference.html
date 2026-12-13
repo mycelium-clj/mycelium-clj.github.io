@@ -117,7 +117,8 @@
  :propagate-keys? false                             ;; disable auto key propagation &#40;on by default&#41;
  :validate :warn                                    ;; :strict &#40;default&#41;, :warn, or :off
  :malli/registry app-registry                       ;; local Malli registry for named schema refs
- :on-trace &#40;fn &#91;entry&#93; ...&#41;}                        ;; callback after each cell completes
+ :on-trace &#40;fn &#91;entry&#93; ...&#41;                         ;; callback after each cell completes
+ :rethrow? #&#40;instance? InterruptedException %&#41;}     ;; control exceptions that propagate unchanged
 </code></pre><h3 id="custom&#95;malli&#95;registries">Custom Malli Registries</h3><p>Mycelium resolves named schema references (like <code>:app/id</code>) against Malli's global registry by default. To use your own registry instead, hand it to <code>pre-compile</code> (or <code>run-workflow</code>) via <code>:malli/registry</code>. Nothing is written to the global registry, so two workflows in one process can use different registries and tests stay isolated:</p><pre><code class="clojure">&#40;require '&#91;malli.core :as m&#93;
          '&#91;malli.registry :as mr&#93;
          '&#91;mycelium.core :as myc&#93;&#41;
@@ -162,7 +163,7 @@
    :requires &#91;:db&#93;
    :async?   true}
   &#40;fn &#91;resources data callback error-callback&#93; ...&#41;&#41;
-</code></pre><p><code>defcell</code> eliminates ID duplication — the cell-id is specified once. The opts map <strong>must</strong> contain a <code>:doc</code> string describing the cell's purpose and semantics for LLM consumption. Schema, <code>:requires</code>, and <code>:async?</code> are also passed in the opts map. The handler function is always the last argument.</p><h3 id="defmethod&#95;(low-level)">defmethod (low-level)</h3><pre><code class="clojure">&#40;defmethod cell/cell-spec :namespace/cell-id &#91;&#95;&#93;
+</code></pre><p><code>defcell</code> eliminates ID duplication — the cell-id is specified once. The opts map <strong>must</strong> contain a <code>:doc</code> string describing the cell's purpose and semantics for LLM consumption. Schema, <code>:requires</code>, <code>:async?</code>, <code>:pure</code>, and <code>:effects</code> are also passed in the opts map. The handler function is always the last argument. Declare <code>:pure true</code> for data-only transforms or a non-empty keyword collection such as <code>:effects &#91;:net :db&#93;</code>; the two are mutually exclusive. Undeclared cells remain valid but are not considered pure and produce <code>:undeclared-effects</code> compile warnings.</p><h3 id="defmethod&#95;(low-level)">defmethod (low-level)</h3><pre><code class="clojure">&#40;defmethod cell/cell-spec :namespace/cell-id &#91;&#95;&#93;
   {:id       :namespace/cell-id
    :doc      &quot;Describe what this cell does and how it should be used&quot;
    :handler  &#40;fn &#91;resources data&#93; {:result &quot;value&quot;}&#41;
@@ -419,6 +420,11 @@
 &#40;dev/infer-workflow-schema workflow-def&#41;
 ;; =&gt; {:start  {:available-before #{:x}, :adds #{:result}, :available-after #{:x :result}}
 ;;     :step2  {:available-before #{:x :result}, :adds #{:total}, ...}}
+
+;; Schema findings as data, with a path on every missing-key error
+&#40;require '&#91;mycelium.workflow :as wf&#93;&#41;
+&#40;wf/schema-chain-report workflow-def&#41;
+;; =&gt; {:errors &#91;...&#93; :requires {cell #{keys}} :established {cell #{keys}}}
 </code></pre><pre><code class="clojure">;; Generate cell stubs from a workflow definition
 &#40;dev/generate-stubs workflow-def&#41;
 ;; =&gt; prints defcell forms with schemas and TODO handlers
